@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow Ops — CI/CD &amp; OpenObserve</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1 data-testid="app-title">TaskFlow OpsBoard</h1>
+        <p class="subtitle">Entrega Continua (CI/CD) • Pruebas E2E • Observabilidad con OpenTelemetry &amp; OpenObserve</p>
+      </div>
+      <div class="status-pill" id="api-status" data-testid="api-status">
+        <span class="dot"></span>
+        <span>Verificando API...</span>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Resumen de tareas">
+      <div class="stat-card">
+        <span class="stat-label">Total de Tareas</span>
+        <strong class="stat-value" id="stat-total" data-testid="stat-total">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Completadas</span>
+        <strong class="stat-value" id="stat-completed" data-testid="stat-completed">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Pendientes</span>
+        <strong class="stat-value" id="stat-pending" data-testid="stat-pending">0</strong>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <section class="card">
+        <h2>Nueva Tarea</h2>
+        <form id="task-form" data-testid="task-form">
+          <label for="task-title">Título</label>
+          <input
+            id="task-title"
+            data-testid="task-title-input"
+            type="text"
+            minlength="2"
+            maxlength="120"
+            placeholder="Ej. Configurar alertas en OpenObserve"
+            required
+          />
+
+          <label for="task-description">Descripción</label>
+          <textarea
+            id="task-description"
+            data-testid="task-desc-input"
+            rows="3"
+            maxlength="500"
+            placeholder="Detalles técnicos o criterio de aceptación..."
+          ></textarea>
+
+          <label for="task-priority">Prioridad</label>
+          <select id="task-priority" data-testid="task-priority-select">
+            <option value="low">Baja</option>
+            <option value="medium" selected>Media</option>
+            <option value="high">Alta</option>
+          </select>
+
+          <button type="submit" class="btn btn-primary" data-testid="submit-task-btn">
+            Crear Tarea
+          </button>
+        </form>
+
+        <div class="demo-panel">
+          <h3>Generador de Telemetría (Demo OTLP)</h3>
+          <p class="demo-hint">Dispara trazas distribuidas, latencia y errores hacia OpenObserve.</p>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-secondary" id="btn-slow" data-testid="btn-simulate-slow">
+              Simular Latencia
+            </button>
+            <button type="button" class="btn btn-danger" id="btn-error" data-testid="btn-simulate-error">
+              Simular Error 500
+            </button>
+          </div>
+          <div id="telemetry-feedback" class="feedback" data-testid="telemetry-feedback" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="list-header">
+          <h2>Tablero de Tareas</h2>
+          <select id="filter-status" data-testid="filter-status">
+            <option value="all">Todas</option>
+            <option value="pending">Pendientes</option>
+            <option value="completed">Completadas</option>
+          </select>
+        </div>
+
+        <ul id="task-list" class="task-list" data-testid="task-list"></ul>
+        <p id="empty-state" class="empty-state hidden" data-testid="empty-state">
+          No hay tareas registradas para este filtro.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <script src="/utils.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

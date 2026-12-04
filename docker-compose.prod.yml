@@ -1,0 +1,117 @@
+# Self-contained production stack for AWS EC2.
+# Uses network_mode: host on otel-collector so hostmetrics captures the real
+# EC2 host network interface (ens5/eth0) bandwidth, CPU, and RAM.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: taskflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-taskflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskflow_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-taskflow_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-taskflow} -d ${POSTGRES_DB:-taskflow_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: taskflow-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "otel-collector:host-gateway"
+    environment:
+      APP_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://taskflow:taskflow_secret@postgres:5432/taskflow_db}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-taskflow-api}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_ENABLED: "true"
+    ports:
+      - "8000:8000"
+    networks:
+      - app-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: taskflow-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "8080:80"
+    networks:
+      - app-net
+
+  openobserve:
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    container_name: taskflow-openobserve
+    restart: unless-stopped
+    environment:
+      ZO_ROOT_USER_EMAIL: ${ZO_ROOT_USER_EMAIL:-admin@example.com}
+      ZO_ROOT_USER_PASS: ${ZO_ROOT_USER_PASS:-Complexpass#123}
+      ZO_DATA_DIR: /data
+    volumes:
+      - openobserve_data:/data
+    ports:
+      - "5080:5080"
+    networks:
+      - app-net
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.115.0
+    container_name: taskflow-otel-collector
+    restart: unless-stopped
+    depends_on:
+      - openobserve
+    network_mode: host
+    pid: host
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    environment:
+      OPENOBSERVE_URL: http://127.0.0.1:5080
+      ZO_ORG: ${ZO_ORG:-default}
+      O2_BASIC_AUTH: ${O2_BASIC_AUTH:-YWRtaW5AZXhhbXBsZS5jb206Q29tcGxleHBhc3MjMTIz}
+    volumes:
+      - ./observability/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - /:/hostfs:ro
+
+  host-temp-exporter:
+    image: python:3.12-slim
+    container_name: taskflow-host-temp
+    restart: unless-stopped
+    depends_on:
+      - otel-collector
+    extra_hosts:
+      - "otel-collector:host-gateway"
+    environment:
+      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: http://otel-collector:4318/v1/metrics
+      HOST_ROOT_PATH: /hostfs
+      TEMP_COLLECTION_INTERVAL: "15"
+      EC2_HOST_LABEL: ${EC2_HOST_LABEL:-ec2-taskflow-prod}
+    volumes:
+      - ./observability/scripts/host_temp_exporter.py:/app/host_temp_exporter.py:ro
+      - /:/hostfs:ro
+    command: ["python3", "/app/host_temp_exporter.py"]
+    networks:
+      - app-net
+
+volumes:
+  postgres_data:
+  openobserve_data:
+
+networks:
+  app-net:
+    driver: bridge

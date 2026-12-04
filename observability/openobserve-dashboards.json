@@ -1,0 +1,72 @@
+{
+  "version": 2,
+  "title": "TaskFlow — CI/CD, APM & EC2 Infrastructure",
+  "description": "Tablero unificado para eventos CI/CD (RF-03), rendimiento de endpoints OTLP (RF-04) y recursos de servidor EC2 (RF-05/RF-06).",
+  "panels": [
+    {
+      "id": "panel_cicd_events",
+      "title": "Ejecuciones CI/CD y Despliegues (GitHub Actions)",
+      "type": "table",
+      "queryType": "sql",
+      "stream_type": "logs",
+      "stream_name": "cicd_events",
+      "query": "SELECT _timestamp, event_type, status, commit_short, branch, actor, pytest_status, jest_status, playwright_status, ssh_deploy_allowed, message FROM cicd_events ORDER BY _timestamp DESC LIMIT 25"
+    },
+    {
+      "id": "panel_http_rps",
+      "title": "Volumen de Peticiones HTTP por Endpoint (RPS)",
+      "type": "line",
+      "queryType": "promql",
+      "stream_type": "metrics",
+      "query": "sum by (endpoint, statusCode) (rate(http_server_requests_total[1m]))"
+    },
+    {
+      "id": "panel_http_latency",
+      "title": "Latencia Promedio por Endpoint (ms)",
+      "type": "line",
+      "queryType": "promql",
+      "stream_type": "metrics",
+      "query": "sum by (endpoint) (rate(http_server_request_duration_ms_sum[1m])) / sum by (endpoint) (rate(http_server_request_duration_ms_count[1m]))"
+    },
+    {
+      "id": "panel_http_errors",
+      "title": "Tasa de Errores HTTP 4xx/5xx por Endpoint",
+      "type": "bar",
+      "queryType": "promql",
+      "stream_type": "metrics",
+      "query": "sum by (endpoint, statusCode) (rate(http_server_errors_total[1m]))"
+    },
+    {
+      "id": "panel_ec2_cpu",
+      "title": "EC2 — Uso de CPU (%)",
+      "type": "area",
+      "queryType": "promql",
+      "stream_type": "metrics",
+      "query": "avg(system_cpu_utilization) * 100"
+    },
+    {
+      "id": "panel_ec2_ram",
+      "title": "EC2 — Uso de Memoria RAM (%)",
+      "type": "area",
+      "queryType": "promql",
+      "stream_type": "metrics",
+      "query": "avg(system_memory_utilization{state=\"used\"}) * 100"
+    },
+    {
+      "id": "panel_ec2_network",
+      "title": "EC2 — Ancho de Banda de Red (Bytes/seg)",
+      "type": "line",
+      "queryType": "promql",
+      "stream_type": "metrics",
+      "query": "sum by (direction) (rate(system_network_io[1m]))"
+    },
+    {
+      "id": "panel_ec2_temp",
+      "title": "EC2 — Temperatura del Servidor (°C)",
+      "type": "line",
+      "queryType": "promql",
+      "stream_type": "metrics",
+      "query": "avg by (sensor_mode) (system_temperature_celsius)"
+    }
+  ]
+}

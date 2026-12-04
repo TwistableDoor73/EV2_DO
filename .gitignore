@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+*.db
+*.sqlite3
+
+# Node / Playwright / Jest
+node_modules/
+tests/node_modules/
+tests/playwright-report/
+tests/test-results/
+playwright-report/
+test-results/
+
+# Environment & Secrets
+.env
+.env.local
+*.pem
+*.key
+
+# IDE & OS
+.DS_Store
+.vscode/
+.idea/

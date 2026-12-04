@@ -1,0 +1,67 @@
+{
+  "alerts": [
+    {
+      "name": "High HTTP 5xx Error Rate",
+      "stream_type": "logs",
+      "stream_name": "default",
+      "query_type": "sql",
+      "sql": "SELECT count(*) AS error_count FROM \"default\" WHERE statusCode >= 500",
+      "condition": {
+        "column": "error_count",
+        "operator": ">=",
+        "value": 3
+      },
+      "duration_minutes": 5,
+      "frequency_minutes": 1,
+      "severity": "critical",
+      "description": "Alerta operativa cuando el backend registra 3 o más errores HTTP 500 en 5 minutos."
+    },
+    {
+      "name": "High Endpoint Latency (>500ms)",
+      "stream_type": "logs",
+      "stream_name": "default",
+      "query_type": "sql",
+      "sql": "SELECT avg(duration_ms) AS avg_latency FROM \"default\" WHERE duration_ms > 0",
+      "condition": {
+        "column": "avg_latency",
+        "operator": ">",
+        "value": 500
+      },
+      "duration_minutes": 5,
+      "frequency_minutes": 1,
+      "severity": "warning",
+      "description": "Alerta cuando la latencia promedio supera 500 ms."
+    },
+    {
+      "name": "EC2 High CPU Usage (>80%)",
+      "stream_type": "metrics",
+      "stream_name": "system_cpu_utilization",
+      "query_type": "promql",
+      "promql": "avg(system_cpu_utilization) * 100",
+      "condition": {
+        "operator": ">",
+        "value": 80
+      },
+      "duration_minutes": 5,
+      "frequency_minutes": 1,
+      "severity": "warning",
+      "description": "Alerta operativa de infraestructura por saturación de CPU en EC2."
+    },
+    {
+      "name": "CI/CD Pipeline Failure (SSH Blocked)",
+      "stream_type": "logs",
+      "stream_name": "cicd_events",
+      "query_type": "sql",
+      "sql": "SELECT count(*) AS failed_runs FROM cicd_events WHERE status = 'failed'",
+      "condition": {
+        "column": "failed_runs",
+        "operator": ">=",
+        "value": 1
+      },
+      "duration_minutes": 5,
+      "frequency_minutes": 1,
+      "severity": "critical",
+      "description": "Notifica cuando GitHub Actions detecta un fallo en pruebas y bloquea el despliegue SSH a EC2."
+    }
+  ]
+}

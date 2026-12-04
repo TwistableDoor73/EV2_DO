@@ -1,0 +1,14 @@
+{
+  "name": "taskflow-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:unit": "jest",
+    "test:e2e": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "jest": "^29.7.0"
+  }
+}
