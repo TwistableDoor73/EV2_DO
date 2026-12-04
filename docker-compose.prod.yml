@@ -37,6 +37,7 @@ services:
       OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-taskflow-api}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_ENABLED: "true"
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       - "8000:8000"
     networks:
@@ -62,7 +63,7 @@ services:
     restart: unless-stopped
     environment:
       ZO_ROOT_USER_EMAIL: ${ZO_ROOT_USER_EMAIL:-admin@example.com}
-      ZO_ROOT_USER_PASS: ${ZO_ROOT_USER_PASS:-Complexpass#123}
+      ZO_ROOT_USER_PASSWORD: ${ZO_ROOT_USER_PASS:-Complexpass#123}
       ZO_DATA_DIR: /data
     volumes:
       - openobserve_data:/data
@@ -72,7 +73,7 @@ services:
       - app-net
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.115.0
+    image: otel/opentelemetry-collector-contrib:0.166.0
     container_name: taskflow-otel-collector
     restart: unless-stopped
     depends_on:
