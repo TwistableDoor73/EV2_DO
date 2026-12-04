@@ -17,6 +17,7 @@ from .database import Base, engine, get_db
 from .models import Task
 from .schemas import HealthOut, TaskCreate, TaskOut, TaskUpdate
 from .telemetry import configure_telemetry
+from .auth import router as auth_router
 
 logger = logging.getLogger("taskflow.api")
 tracer = trace.get_tracer("taskflow.api")
@@ -32,11 +33,12 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="TaskFlow Observability API",
+    title="TaskFlow User Management API",
     version="1.0.0",
-    description="API de gestión de tareas instrumentada con OpenTelemetry para OpenObserve.",
+    description="API de autenticación y administración de usuarios instrumentada con OpenTelemetry.",
     lifespan=lifespan,
 )
+app.include_router(auth_router)
 
 app.add_middleware(
     CORSMiddleware,

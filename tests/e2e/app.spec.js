@@ -1,68 +1,75 @@
 const { test, expect } = require("@playwright/test");
 
-test.describe("TaskFlow E2E — Frontend & Backend Integration", () => {
-  test("Backend health and CRUD endpoints respond properly", async ({ request }) => {
-    const health = await request.get("/health");
-    expect(health.status()).toBe(200);
-    const healthData = await health.json();
-    expect(healthData.status).toBe("healthy");
-    expect(healthData.database).toBe("ok");
+test.describe("User access and management", () => {
+  test("first account manages users and registered users access only their profile", async ({ page }) => {
+    const suffix = Date.now();
+    const adminEmail = `admin-${suffix}@example.com`;
+    const adminPassword = "Admin-pass-123";
+    const memberEmail = `member-${suffix}@example.com`;
+    const memberPassword = "Member-pass-123";
+    const removableEmail = `remove-${suffix}@example.com`;
 
-    const createRes = await request.post("/api/tasks", {
-      data: {
-        title: "API E2E Task",
-        description: "Creada vía Playwright APIRequestContext",
-        priority: "high",
-      },
+    await page.goto("/");
+    await expect(page.getByTestId("app-title")).toHaveText("Gestión de usuarios");
+    await page.getByTestId("register-tab").click();
+    await page.getByTestId("register-name").fill("Workspace Admin");
+    await page.getByTestId("register-email").fill(adminEmail);
+    await page.getByTestId("register-password").fill(adminPassword);
+    await page.getByTestId("register-submit").click();
+
+    await expect(page.getByTestId("admin-panel")).toBeVisible();
+    await expect(page.getByTestId("account-role")).toHaveText("Administrador");
+
+    await page.getByTestId("new-user-name").fill("Temporary Member");
+    await page.getByTestId("new-user-email").fill(removableEmail);
+    await page.getByTestId("new-user-password").fill("Temporary-pass-123");
+    await page.getByTestId("create-user-submit").click();
+
+    let userRow = page.locator('[data-testid^="user-row-"]').filter({ hasText: removableEmail });
+    await expect(userRow).toBeVisible();
+    await userRow.getByRole("button", { name: "Editar" }).click();
+    await page.getByTestId("edit-name").fill("Updated Member");
+    await page.getByTestId("edit-email").fill(memberEmail);
+    await page.getByTestId("edit-user-submit").click();
+    userRow = page.locator('[data-testid^="user-row-"]').filter({ hasText: memberEmail });
+    await expect(userRow).toContainText("Updated Member");
+
+    page.on("dialog", (dialog) => dialog.accept());
+    await userRow.getByRole("button", { name: "Eliminar" }).click();
+    await expect(userRow).toHaveCount(0);
+
+    await page.getByTestId("new-user-name").fill("Regular Member");
+    await page.getByTestId("new-user-email").fill(memberEmail);
+    await page.getByTestId("new-user-password").fill(memberPassword);
+    await page.getByTestId("create-user-submit").click();
+    await expect(page.locator('[data-testid^="user-row-"]').filter({ hasText: memberEmail })).toBeVisible();
+
+    await page.getByTestId("logout-button").click();
+    await page.getByTestId("login-email").fill(memberEmail);
+    await page.getByTestId("login-password").fill(memberPassword);
+    await page.getByTestId("login-submit").click();
+
+    await expect(page.getByTestId("profile-form")).toBeVisible();
+    await expect(page.getByTestId("admin-panel")).toBeHidden();
+    const usersResponse = await page.evaluate(async () => {
+      const response = await fetch("/api/users");
+      return response.status;
     });
-    expect(createRes.status()).toBe(201);
-    const created = await createRes.json();
-    expect(created.title).toBe("API E2E Task");
+    expect(usersResponse).toBe(403);
 
-    const delRes = await request.delete(`/api/tasks/${created.id}`);
-    expect(delRes.status()).toBe(204);
+    await page.getByTestId("logout-button").click();
+    await page.getByTestId("login-email").fill(adminEmail);
+    await page.getByTestId("login-password").fill(adminPassword);
+    await page.getByTestId("login-submit").click();
+    await expect(page.getByTestId("admin-panel")).toBeVisible();
+    await expect(page.locator('[data-testid^="user-row-"]').filter({ hasText: memberEmail })).toBeVisible();
   });
 
-  test("UI renders header, API status, and manages complete task lifecycle", async ({ page }) => {
+  test("invalid credentials show a helpful login error", async ({ page }) => {
     await page.goto("/");
-
-    // Verify visual components
-    await expect(page.getByTestId("app-title")).toHaveText("TaskFlow OpsBoard");
-    await expect(page.getByTestId("api-status")).toContainText("API Activa");
-
-    const uniqueTitle = `E2E Playwright ${Date.now()}`;
-
-    // Create task through the visual form
-    await page.getByTestId("task-title-input").fill(uniqueTitle);
-    await page.getByTestId("task-desc-input").fill("Validación visual y backend");
-    await page.getByTestId("task-priority-select").selectOption("high");
-    await page.getByTestId("submit-task-btn").click();
-
-    const taskRow = page.locator(".task-item", { hasText: uniqueTitle });
-    await expect(taskRow).toBeVisible();
-    await expect(taskRow).toContainText("Alta");
-
-    // Toggle completion
-    await taskRow.getByRole("button", { name: "Completar" }).click();
-    await expect(taskRow).toHaveClass(/completed/);
-
-    // Filter completed
-    await page.getByTestId("filter-status").selectOption("completed");
-    await expect(taskRow).toBeVisible();
-
-    // Reset filter and delete task
-    await page.getByTestId("filter-status").selectOption("all");
-    await taskRow.getByRole("button", { name: "Eliminar" }).click();
-    await expect(taskRow).toHaveCount(0);
-  });
-
-  test("Observability demo buttons trigger backend endpoints cleanly", async ({ page }) => {
-    await page.goto("/");
-
-    await page.getByTestId("btn-simulate-slow").click();
-    await expect(page.getByTestId("telemetry-feedback")).toContainText("Traza lenta registrada");
-
-    await page.getByTestId("btn-simulate-error").click();
-    await expect(page.getByTestId("telemetry-feedback")).toContainText("Error HTTP 500 enviado a OpenObserve");
+    await page.getByTestId("login-email").fill("missing@example.com");
+    await page.getByTestId("login-password").fill("wrong-password");
+    await page.getByTestId("login-submit").click();
+    await expect(page.getByTestId("auth-message")).toContainText("incorrectos");
   });
 });

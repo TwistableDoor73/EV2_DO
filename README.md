@@ -1,6 +1,6 @@
-# TaskFlow OpsBoard — CI/CD, Pruebas E2E y Observabilidad con OpenObserve
+# TaskFlow — Gestión de Usuarios, CI/CD y Observabilidad
 
-Implementación completa para la **Especificación de Requerimientos del Proyecto Parcial 2**: flujo de Integración y Despliegue Continuo (CI/CD) con **GitHub Actions** hacia **AWS EC2**, pruebas automatizadas integrales (**pytest**, **Jest**, **Playwright**), instrumentación **OpenTelemetry (OTLP)** y plataforma centralizada de observabilidad con **OpenObserve**.
+Aplicación web con **inicio de sesión, registro y administración de usuarios**, respaldada por FastAPI y PostgreSQL. El proyecto también incluye CI/CD con **GitHub Actions** hacia **AWS EC2**, pruebas automatizadas (**pytest**, **Jest**, **Playwright**), instrumentación **OpenTelemetry (OTLP)** y observabilidad con **OpenObserve**.
 
 ---
 
@@ -30,7 +30,7 @@ flowchart LR
 
 | Requerimiento | Implementación en el Repositorio |
 |---|---|
-| **RF-01** Pruebas Integrales | Backend con `pytest` (`backend/tests/test_api.py`), lógica Frontend con `Jest` (`tests/unit/utils.test.js`) y E2E Frontend + Backend con `Playwright` (`tests/e2e/app.spec.js`). |
+| **RF-01** Pruebas Integrales | Backend con `pytest` (`backend/tests/test_api.py`), utilidades con `Jest` (`tests/unit/utils.test.js`) y flujos de registro, login y CRUD de usuarios con `Playwright` (`tests/e2e/app.spec.js`). |
 | **RF-02** Despliegue Condicionado | Job `deploy` en `.github/workflows/ci-cd.yml` con `needs: test` e `if: needs.test.result == 'success'`. Si alguna prueba falla, el despliegue SSH hacia EC2 queda bloqueado. |
 | **RF-03** Trazabilidad CI/CD en OpenObserve | `observability/scripts/report_cicd_to_o2.py` transmite vía `POST /api/<org>/cicd_events/_json` el resultado de pruebas, commit, rama, actor, estado de permiso SSH y eventos de despliegue. |
 | **RF-04** Observabilidad OTLP de Endpoints | `backend/app/telemetry.py` y middleware en `backend/app/main.py` emiten **Logs** JSON estructurados, **Métricas** (`http_server_requests_total`, `http_server_errors_total`, `http_server_request_duration_ms` con `endpoint`, `statusCode`, `timestamp`) y **Trazas Distribuidas** FastAPI + SQLAlchemy (PostgreSQL). |
@@ -50,7 +50,13 @@ docker compose up -d --build
 Servicios disponibles:
 - **Aplicación Web (Frontend + Proxy API)**: http://localhost:8080
 - **API Docs (Swagger FastAPI)**: http://localhost:8000/docs
-- **OpenObserve UI**: http://localhost:5080 (`admin@example.com` / `Complexpass#123`)
+- **OpenObserve UI**: http://localhost:5080 (usa las credenciales definidas de forma privada en `.env`)
+
+El primer usuario registrado obtiene el rol de administrador. Los registros posteriores crean usuarios normales. El administrador puede crear, consultar, actualizar y eliminar cuentas; los usuarios normales solo pueden consultar y actualizar su propio perfil.
+
+La autenticación usa cookies de sesión `HttpOnly` con expiración de 24 horas. Para un despliegue expuesto a usuarios reales, publica la aplicación detrás de HTTPS y configura `COOKIE_SECURE=true`.
+
+Antes del primer registro en una instancia pública, restringe temporalmente el acceso web a tu IP para evitar que otra persona reclame la primera cuenta de administrador.
 
 ### 2. Ejecutar Pruebas Localmente
 ```bash
@@ -73,10 +79,10 @@ npm run test:e2e
 ## Despliegue en AWS EC2 y GitHub Actions
 
 ### 1. Preparar la instancia EC2 (Ubuntu 22.04 / 24.04)
-En el **Security Group** de EC2 abre los puertos:
+En el **Security Group** de EC2 configura los puertos necesarios y limita SSH y OpenObserve a direcciones de confianza:
 - `22` (SSH)
 - `80` y `8080` (Aplicación Web)
-- `5080` (Interfaz y API de OpenObserve)
+- `5080` (Interfaz y API de OpenObserve; restringe el origen, no lo expongas innecesariamente a todo Internet)
 
 Conéctate por SSH a tu EC2, clona este repositorio y ejecuta:
 ```bash
@@ -93,9 +99,9 @@ chmod +x scripts/setup-ec2.sh scripts/deploy-ec2.sh
 | `EC2_USER` | `ubuntu` |
 | `EC2_SSH_KEY` | Contenido completo de tu llave privada `.pem` |
 | `EC2_APP_DIR` | `/home/ubuntu/EV2_DO` |
-| `OPENOBSERVE_URL` | `http://<EC2_PUBLIC_IP>:5080` |
-| `ZO_ROOT_USER_EMAIL` | `admin@example.com` |
-| `ZO_ROOT_USER_PASS` | `Complexpass#123` |
+| `OPENOBSERVE_URL` | URL alcanzable desde GitHub Actions |
+| `ZO_ROOT_USER_EMAIL` | Correo configurado en la instancia |
+| `ZO_ROOT_USER_PASS` | Contraseña configurada en la instancia; guárdala solo en Secrets |
 | `ZO_ORG` | `default` |
 
 ---
@@ -110,4 +116,4 @@ chmod +x scripts/setup-ec2.sh scripts/deploy-ec2.sh
    - Todas las suites aprueban, GitHub Actions se conecta por SSH a EC2, ejecuta `./scripts/deploy-ec2.sh` y registra el evento `event_type: "deployment"`, `status: "success"` en OpenObserve.
 3. **Criterio 3 (Visualización simultánea en OpenObserve):**
    - Abre `http://<EC2_PUBLIC_IP>:5080` y crea el Dashboard usando los queries de `observability/openobserve-queries.md` (o importa `observability/openobserve-dashboards.json`).
-   - Presiona **"Simular Latencia"** y **"Simular Error 500"** en la app web para ver en tiempo real trazas distribuidas (FastAPI + SQLAlchemy), métricas de latencia/errores, logs de `cicd_events` y gráficas de CPU, ancho de banda, temperatura y memoria RAM de EC2.
+   - Registra una cuenta e inicia sesión en la app web. Crea y actualiza usuarios para generar tráfico normal de API; después revisa en OpenObserve los logs, métricas y trazas recibidos junto con los eventos `cicd_events` y las métricas de infraestructura.

@@ -3,107 +3,158 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TaskFlow Ops — CI/CD &amp; OpenObserve</title>
+  <meta name="theme-color" content="#f5f7fb" />
+  <title>Usuarios | TaskFlow</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <div>
-        <h1 data-testid="app-title">TaskFlow OpsBoard</h1>
-        <p class="subtitle">Entrega Continua (CI/CD) • Pruebas E2E • Observabilidad con OpenTelemetry &amp; OpenObserve</p>
-      </div>
-      <div class="status-pill" id="api-status" data-testid="api-status">
-        <span class="dot"></span>
-        <span>Verificando API...</span>
+  <section class="auth-screen" id="auth-screen">
+    <header class="auth-brand">
+      <span class="brand-mark" aria-hidden="true">U</span>
+      <span>Usuarios</span>
+    </header>
+    <main class="auth-layout">
+      <section class="welcome-copy">
+        <p class="eyebrow">GESTIÓN DE CUENTAS</p>
+        <h1>Un espacio sencillo para administrar usuarios.</h1>
+        <p>Inicia sesión para continuar o crea una cuenta nueva.</p>
+      </section>
+      <section class="auth-card" aria-label="Acceso a la aplicación">
+        <div class="auth-tabs" role="tablist" aria-label="Acceso">
+          <button class="auth-tab active" id="login-tab" data-testid="login-tab" type="button" role="tab" aria-selected="true">Iniciar sesión</button>
+          <button class="auth-tab" id="register-tab" data-testid="register-tab" type="button" role="tab" aria-selected="false">Crear cuenta</button>
+        </div>
+
+        <form id="login-form" class="auth-form" data-testid="login-form">
+          <h2>Bienvenido</h2>
+          <p class="form-intro">Ingresa tus datos para acceder a tu cuenta.</p>
+          <label for="login-email">Correo electrónico</label>
+          <input id="login-email" data-testid="login-email" name="email" type="email" autocomplete="email" required />
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" data-testid="login-password" name="password" type="password" autocomplete="current-password" required />
+          <button class="button button-primary button-wide" data-testid="login-submit" type="submit">Entrar</button>
+        </form>
+
+        <form id="register-form" class="auth-form" data-testid="register-form" hidden>
+          <h2>Crear cuenta</h2>
+          <p class="form-intro">El primer registro obtiene acceso de administrador.</p>
+          <label for="register-name">Nombre completo</label>
+          <input id="register-name" data-testid="register-name" name="full_name" type="text" maxlength="120" autocomplete="name" required />
+          <label for="register-email">Correo electrónico</label>
+          <input id="register-email" data-testid="register-email" name="email" type="email" maxlength="255" autocomplete="email" required />
+          <label for="register-password">Contraseña</label>
+          <input id="register-password" data-testid="register-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required />
+          <button class="button button-primary button-wide" data-testid="register-submit" type="submit">Crear cuenta</button>
+        </form>
+        <p class="message" id="auth-message" data-testid="auth-message" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+    <footer class="auth-footer">TaskFlow · Administración de usuarios</footer>
+  </section>
+
+  <div class="app-shell" id="app-shell" hidden>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Inicio">
+        <span class="brand-mark" aria-hidden="true">U</span>
+        <span>Usuarios</span>
+      </a>
+      <div class="account-menu">
+        <div class="account-copy">
+          <span class="account-name" id="account-name"></span>
+          <span class="account-role" id="account-role" data-testid="account-role"></span>
+        </div>
+        <button class="button button-quiet" id="logout-button" data-testid="logout-button" type="button">Cerrar sesión</button>
       </div>
     </header>
 
-    <section class="stats-grid" aria-label="Resumen de tareas">
-      <div class="stat-card">
-        <span class="stat-label">Total de Tareas</span>
-        <strong class="stat-value" id="stat-total" data-testid="stat-total">0</strong>
+    <main class="dashboard">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">PANEL DE CONTROL</p>
+          <h1 data-testid="app-title">Gestión de usuarios</h1>
+          <p class="page-description">Administra tu perfil y las cuentas de la organización.</p>
+        </div>
+        <span class="connection-badge" id="api-status" data-testid="api-status"><span class="status-dot"></span> API conectada</span>
       </div>
-      <div class="stat-card">
-        <span class="stat-label">Completadas</span>
-        <strong class="stat-value" id="stat-completed" data-testid="stat-completed">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Pendientes</span>
-        <strong class="stat-value" id="stat-pending" data-testid="stat-pending">0</strong>
-      </div>
-    </section>
 
-    <main class="main-grid">
-      <section class="card">
-        <h2>Nueva Tarea</h2>
-        <form id="task-form" data-testid="task-form">
-          <label for="task-title">Título</label>
-          <input
-            id="task-title"
-            data-testid="task-title-input"
-            type="text"
-            minlength="2"
-            maxlength="120"
-            placeholder="Ej. Configurar alertas en OpenObserve"
-            required
-          />
+      <section class="notice" id="dashboard-message" data-testid="dashboard-message" role="status" aria-live="polite" hidden></section>
 
-          <label for="task-description">Descripción</label>
-          <textarea
-            id="task-description"
-            data-testid="task-desc-input"
-            rows="3"
-            maxlength="500"
-            placeholder="Detalles técnicos o criterio de aceptación..."
-          ></textarea>
-
-          <label for="task-priority">Prioridad</label>
-          <select id="task-priority" data-testid="task-priority-select">
-            <option value="low">Baja</option>
-            <option value="medium" selected>Media</option>
-            <option value="high">Alta</option>
-          </select>
-
-          <button type="submit" class="btn btn-primary" data-testid="submit-task-btn">
-            Crear Tarea
-          </button>
-        </form>
-
-        <div class="demo-panel">
-          <h3>Generador de Telemetría (Demo OTLP)</h3>
-          <p class="demo-hint">Dispara trazas distribuidas, latencia y errores hacia OpenObserve.</p>
-          <div class="demo-actions">
-            <button type="button" class="btn btn-secondary" id="btn-slow" data-testid="btn-simulate-slow">
-              Simular Latencia
-            </button>
-            <button type="button" class="btn btn-danger" id="btn-error" data-testid="btn-simulate-error">
-              Simular Error 500
-            </button>
+      <div class="dashboard-grid">
+        <section class="panel profile-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">MI CUENTA</p>
+              <h2>Perfil personal</h2>
+            </div>
+            <span class="avatar" id="profile-avatar" aria-hidden="true">U</span>
           </div>
-          <div id="telemetry-feedback" class="feedback" data-testid="telemetry-feedback" aria-live="polite"></div>
-        </div>
-      </section>
+          <form id="profile-form" data-testid="profile-form">
+            <label for="profile-name">Nombre completo</label>
+            <input id="profile-name" data-testid="profile-name" name="full_name" type="text" maxlength="120" required />
+            <label for="profile-email">Correo electrónico</label>
+            <input id="profile-email" data-testid="profile-email" name="email" type="email" maxlength="255" required />
+            <label for="profile-password">Cambiar contraseña <span class="label-note">(opcional)</span></label>
+            <input id="profile-password" data-testid="profile-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Dejar en blanco para conservarla" />
+            <button class="button button-primary" data-testid="profile-save" type="submit">Guardar cambios</button>
+          </form>
+        </section>
 
-      <section class="card">
-        <div class="list-header">
-          <h2>Tablero de Tareas</h2>
-          <select id="filter-status" data-testid="filter-status">
-            <option value="all">Todas</option>
-            <option value="pending">Pendientes</option>
-            <option value="completed">Completadas</option>
-          </select>
-        </div>
-
-        <ul id="task-list" class="task-list" data-testid="task-list"></ul>
-        <p id="empty-state" class="empty-state hidden" data-testid="empty-state">
-          No hay tareas registradas para este filtro.
-        </p>
-      </section>
+        <section class="panel users-panel" id="admin-panel" data-testid="admin-panel" hidden>
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">ADMINISTRACIÓN</p>
+              <h2>Usuarios</h2>
+            </div>
+          </div>
+          <form class="create-user-form" id="create-user-form" data-testid="create-user-form">
+            <div>
+              <label for="new-user-name">Nombre</label>
+              <input id="new-user-name" data-testid="new-user-name" name="full_name" type="text" maxlength="120" required />
+            </div>
+            <div>
+              <label for="new-user-email">Correo</label>
+              <input id="new-user-email" data-testid="new-user-email" name="email" type="email" maxlength="255" required />
+            </div>
+            <div>
+              <label for="new-user-password">Contraseña temporal</label>
+              <input id="new-user-password" data-testid="new-user-password" name="password" type="password" minlength="8" maxlength="128" required />
+            </div>
+            <button class="button button-primary create-button" data-testid="create-user-submit" type="submit">Agregar usuario</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th><span class="visually-hidden">Acciones</span></th></tr>
+              </thead>
+              <tbody id="user-list" data-testid="user-list"></tbody>
+            </table>
+          </div>
+          <p class="empty-state" id="users-empty" data-testid="users-empty" hidden>No hay otras cuentas registradas.</p>
+        </section>
+      </div>
     </main>
   </div>
 
-  <script src="/utils.js"></script>
+  <dialog class="edit-dialog" id="user-dialog" data-testid="user-dialog">
+    <form id="edit-user-form" data-testid="edit-user-form">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">CUENTA</p><h2>Editar usuario</h2></div>
+        <button class="icon-button" id="close-dialog" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <label for="edit-name">Nombre completo</label>
+      <input id="edit-name" data-testid="edit-name" name="full_name" type="text" maxlength="120" required />
+      <label for="edit-email">Correo electrónico</label>
+      <input id="edit-email" data-testid="edit-email" name="email" type="email" maxlength="255" required />
+      <label for="edit-password">Nueva contraseña <span class="label-note">(opcional)</span></label>
+      <input id="edit-password" data-testid="edit-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" />
+      <label class="checkbox-label" for="edit-active"><input id="edit-active" data-testid="edit-active" name="is_active" type="checkbox" /> Cuenta activa</label>
+      <div class="dialog-actions">
+        <button class="button button-quiet" id="cancel-dialog" type="button">Cancelar</button>
+        <button class="button button-primary" data-testid="edit-user-submit" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="/app.js"></script>
 </body>
 </html>
