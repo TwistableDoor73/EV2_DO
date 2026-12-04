@@ -115,5 +115,7 @@ chmod +x scripts/setup-ec2.sh scripts/deploy-ec2.sh
    - Revierte el error y haz `git push` a `main`.
    - Todas las suites aprueban, GitHub Actions se conecta por SSH a EC2, ejecuta `./scripts/deploy-ec2.sh` y registra el evento `event_type: "deployment"`, `status: "success"` en OpenObserve.
 3. **Criterio 3 (Visualización simultánea en OpenObserve):**
+
+Los paneles de métricas usan PromQL; los logs se consultan en OpenObserve. El stream cicd_events aparece después de una ejecución de GitHub Actions.
    - Abre `http://<EC2_PUBLIC_IP>:5080` y crea el Dashboard usando los queries de `observability/openobserve-queries.md` (o importa `observability/openobserve-dashboards.json`).
    - Registra una cuenta e inicia sesión en la app web. Crea y actualiza usuarios para generar tráfico normal de API; después revisa en OpenObserve los logs, métricas y trazas recibidos junto con los eventos `cicd_events` y las métricas de infraestructura.
